@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Bulk Ad Creative Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@100;200;300;400;500;600;700;800;900&family=Poppins:wght@100;200;300;400;500;600;700;800;900&family=Roboto:wght@100;300;400;500;700;900&family=Open+Sans:wght@300;400;500;600;700;800&family=Lato:wght@100;300;400;700;900&family=Source+Sans+3:wght@200;300;400;500;600;700;800;900&family=League+Spartan:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Poppins',sans-serif;background:#f0eef8;display:flex;height:100vh;overflow:hidden}
+:root{--purple:#7c3aed;--purple-light:#ede9fe;--purple-mid:#8b5cf6}
+
+/* SIDEBAR */
+#sidebar{width:320px;min-width:320px;background:#fff;border-right:1px solid #e5e7eb;display:flex;flex-direction:column;height:100vh;overflow-y:auto}
+.sidebar-header{padding:16px 20px;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;gap:10px}
+.sidebar-header h1{font-size:15px;font-weight:700;color:var(--purple)}
+.sidebar-header span{font-size:11px;color:#9ca3af;background:#f3f4f6;padding:2px 8px;border-radius:20px}
+
+/* ACCORDION */
+.section{border-bottom:1px solid #f0eef8}
+.section-header{display:flex;align-items:center;gap:10px;padding:14px 20px;cursor:pointer;user-select:none;transition:background .15s}
+.section-header:hover{background:#faf9ff}
+.section-icon{color:var(--purple);font-size:16px;width:20px;text-align:center}
+.section-title{font-size:12px;font-weight:700;color:var(--purple);letter-spacing:.05em;flex:1}
+.section-chevron{color:#9ca3af;font-size:12px;transition:transform .2s}
+.section-chevron.open{transform:rotate(180deg)}
+.section-body{padding:0 20px 16px;display:none}
+.section-body.open{display:block}
+
+/* FORM ELEMENTS */
+label.field-label{font-size:11px;color:#6b7280;display:block;margin:12px 0 5px}
+input[type=text],input[type=url],input[type=number],select,textarea{width:100%;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;font-size:13px;font-family:'Poppins',sans-serif;outline:none;transition:border .15s;background:#fff;color:#1f2937}
+input[type=text]:focus,input[type=url]:focus,input[type=number]:focus,select:focus,textarea:focus{border-color:var(--purple)}
+textarea{resize:vertical;min-height:120px;line-height:1.6}
+select{cursor:pointer}
+
+/* SLIDER ROW */
+.slider-row{display:flex;align-items:center;gap:8px;margin:6px 0}
+.slider-row input[type=range]{flex:1;accent-color:var(--purple);height:4px;cursor:pointer}
+.slider-row input[type=number]{width:58px;min-width:58px;text-align:center;padding:4px 6px}
+.slider-label{font-size:11px;color:#6b7280;min-width:110px}
+
+/* CHECKBOXES / TOGGLES */
+.check-row{display:flex;align-items:center;justify-content:space-between;padding:6px 0}
+.check-row label{font-size:13px;color:#374151}
+.toggle{width:38px;height:20px;background:#e5e7eb;border-radius:20px;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.toggle.on{background:var(--purple)}
+.toggle::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;background:#fff;border-radius:50%;transition:left .2s}
+.toggle.on::after{left:20px}
+input[type=checkbox]{accent-color:var(--purple);width:16px;height:16px;cursor:pointer}
+
+/* TABS */
+.tabs{display:flex;border-bottom:1px solid #e5e7eb;margin-bottom:12px}
+.tab{flex:1;text-align:center;padding:8px;font-size:12px;cursor:pointer;color:#6b7280;border-bottom:2px solid transparent;transition:all .15s}
+.tab.active{color:var(--purple);border-bottom-color:var(--purple);font-weight:600}
+
+/* COLOR */
+.color-swatch{width:28px;height:28px;border-radius:6px;border:1px solid #e5e7eb;cursor:pointer;flex-shrink:0}
+.color-row{display:flex;align-items:center;gap:8px;margin:6px 0}
+.palette-grid{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.palette-swatch{width:26px;height:26px;border-radius:6px;cursor:pointer;border:2px solid transparent;transition:transform .1s}
+.palette-swatch:hover{transform:scale(1.15)}
+.palette-swatch.selected{border-color:#1f2937}
+
+/* IMAGE UPLOAD */
+.upload-btn{width:100%;padding:10px;border:1.5px dashed #d1d5db;border-radius:8px;background:#fafafa;cursor:pointer;font-size:13px;color:#6b7280;text-align:center;transition:all .15s;display:block}
+.upload-btn:hover{border-color:var(--purple);color:var(--purple);background:#faf9ff}
+.thumb-grid{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.thumb{width:56px;height:56px;object-fit:cover;border-radius:6px;border:2px solid transparent;cursor:pointer}
+.thumb.selected{border-color:var(--purple)}
+.distribute-btn{width:100%;padding:8px;background:var(--purple-light);color:var(--purple);border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;margin:6px 0;font-family:'Poppins',sans-serif}
+
+/* VIVID BTN */
+.vivid-btn{width:100%;padding:11px;background:linear-gradient(135deg,#f97316,#ef4444);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Poppins',sans-serif;letter-spacing:.03em;margin-bottom:10px}
+.vivid-hint{font-size:10px;color:#9ca3af;text-align:center;margin-bottom:10px;line-height:1.4}
+
+/* ALIGN BTNS */
+.align-group{display:flex;gap:4px}
+.align-btn{flex:1;padding:6px;border:1px solid #e5e7eb;border-radius:6px;background:#fff;cursor:pointer;font-size:14px;color:#6b7280;transition:all .15s;text-align:center}
+.align-btn.active{background:var(--purple);color:#fff;border-color:var(--purple)}
+
+/* CANVAS SIZE */
+.size-list{display:flex;flex-direction:column;gap:5px;margin:8px 0}
+.size-item{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;transition:all .15s}
+.size-item.active{border-color:var(--purple);background:#faf9ff}
+.size-item span{font-size:13px;color:#374151}
+.size-item small{font-size:11px;color:#9ca3af}
+
+/* TEMPLATE BTNS */
+.template-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.template-btn{padding:8px 6px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;font-size:11px;cursor:pointer;color:#374151;font-family:'Poppins',sans-serif;transition:all .15s;text-align:center}
+.template-btn:hover{border-color:var(--purple);color:var(--purple)}
+
+/* PRESET */
+.preset-row{display:flex;gap:6px;margin-top:8px}
+.preset-row input{flex:1}
+.preset-save-btn{padding:8px 12px;background:var(--purple);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:13px}
+
+/* UNSPLASH */
+.unsplash-row{display:flex;gap:6px;margin:8px 0}
+.unsplash-row input{flex:1}
+.unsplash-fetch-btn{padding:8px 12px;background:var(--purple);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;font-family:'Poppins',sans-serif;white-space:nowrap}
+
+/* HIGHLIGHT STYLE */
+.highlight-row{display:flex;gap:6px;margin:6px 0}
+.hl-btn{flex:1;padding:7px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;font-size:12px;cursor:pointer;color:#374151;font-family:'Poppins',sans-serif;transition:all .15s;text-align:center}
+.hl-btn.active{background:var(--purple);color:#fff;border-color:var(--purple)}
+
+/* MAIN AREA */
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#topbar{background:#fff;border-bottom:1px solid #e5e7eb;padding:12px 20px;display:flex;align-items:center;justify-content:space-between}
+#topbar h2{font-size:14px;font-weight:600;color:#374151}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.select-all-btn{padding:6px 14px;border:1px solid #e5e7eb;border-radius:20px;background:#fff;font-size:12px;cursor:pointer;color:#6b7280;font-family:'Poppins',sans-serif}
+.download-btn{padding:8px 18px;background:var(--purple);color:#fff;border:none;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Poppins',sans-serif;transition:opacity .2s}
+.download-btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* GRID */
+#canvas-grid{flex:1;overflow-y:auto;padding:20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;align-content:start}
+.canvas-wrap{position:relative;cursor:pointer}
+.canvas-wrap .sel-circle{position:absolute;top:8px;left:8px;width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.8);background:rgba(255,255,255,.2);z-index:10;transition:all .15s}
+.canvas-wrap.selected .sel-circle{background:var(--purple);border-color:#fff}
+.canvas-wrap canvas{display:block;width:100%;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.12)}
+
+/* SHEETS */
+.sync-box{background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:14px;margin:8px 0}
+.sync-box h4{font-size:12px;font-weight:700;color:#374151;margin-bottom:8px}
+.sync-box p{font-size:11px;color:#6b7280;margin-bottom:8px;line-height:1.5}
+.sync-btn{padding:8px 16px;background:var(--purple);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Poppins',sans-serif}
+.csv-drop{border:1.5px dashed #d1d5db;border-radius:8px;padding:16px;text-align:center;cursor:pointer;background:#fafafa;transition:all .15s;margin-top:10px}
+.csv-drop:hover{border-color:var(--purple);background:#faf9ff}
+.csv-drop p{font-size:12px;color:var(--purple);font-weight:600}
+.csv-drop small{font-size:11px;color:#9ca3af}
+
+/* SECTION DIVIDER */
+.sec-divider{font-size:10px;font-weight:700;color:#9ca3af;letter-spacing:.08em;text-transform:uppercase;margin:12px 0 6px}
+
+/* EMPTY STATE */
+.empty-state{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;color:#9ca3af;text-align:center}
+.empty-state h3{font-size:16px;color:#6b7280;margin-bottom:8px}
+.empty-state p{font-size:13px;line-height:1.6}
+
+/* LOADING */
+.loading-overlay{position:fixed;inset:0;background:rgba(255,255,255,.8);display:flex;align-items:center;justify-content:center;z-index:999;display:none}
+.spinner{width:40px;height:40px;border:3px solid #e5e7eb;border-top-color:var(--purple);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading"><div class="spinner"></div></div>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="sidebar-header">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg>
+    <h1>Ad Creative Studio</h1>
+    <span>BULK</span>
+  </div>
+
+  <!-- PROJECT -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection('project')">
+      <svg class="section-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span class="section-title">PROJECT</span>
+      <svg class="section-chevron open" id="chev-project" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="section-body open" id="body-project">
+      <div class="sec-divider">Canvas Sizes</div>
+      <div class="size-list">
+        <div class="size-item active" id="sz-square" onclick="setSize('square')"><span>Square</span><small>1080×1080</small><input type="checkbox" checked id="chk-square" onclick="setSize('square')"></div>
+        <div class="size-item" id="sz-vertical" onclick="setSize('vertical')"><span>Vertical</span><small>1080×1350</small><input type="checkbox" id="chk-vertical" onclick="setSize('vertical')"></div>
+        <div class="size-item" id="sz-custom" onclick="setSize('custom')"><span>Custom</span><small></small><input type="checkbox" id="chk-custom" onclick="setSize('custom')"></div>
+      </div>
+      <div id="custom-size-row" style="display:none;gap:8px;margin:6px 0">
+        <label class="field-label">Width (px)</label>
+        <input type="number" id="custom-w" value="1080" min="100" max="3000" onchange="renderAll()"/>
+        <label class="field-label">Height (px)</label>
+        <input type="number" id="custom-h" value="1080" min="100" max="3000" onchange="renderAll()"/>
+      </div>
+      <div class="sec-divider" style="margin-top:14px">Templates</div>
+      <div class="template-grid">
+        <button class="template-btn" onclick="applyTemplate('bold')">Bold & Centered</button>
+        <button class="template-btn" onclick="applyTemplate('minimal')">Minimalist Vertical</button>
+        <button class="template-btn" onclick="applyTemplate('sale')">Sale Announcement</button>
+        <button class="template-btn" onclick="applyTemplate('redyellow')">Red & Yellow Theme</button>
+      </div>
+      <div class="sec-divider" style="margin-top:14px">User Presets</div>
+      <div class="preset-row">
+        <input type="text" id="preset-name" placeholder="Preset name..."/>
+        <button class="preset-save-btn" onclick="savePreset()">💾</button>
+      </div>
+      <div id="preset-list" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:5px"></div>
+    </div>
+  </div>
+
+  <!-- BACKGROUND -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection('bg')">
+      <svg class="section-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      <span class="section-title">BACKGROUND</span>
+      <svg class="section-chevron" id="chev-bg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="section-body" id="body-bg">
+      <div class="tabs">
+        <div class="tab active" id="tab-solid" onclick="setBgTab('solid')">Solid Colour</div>
+        <div class="tab" id="tab-gradient" onclick="setBgTab('gradient')">Gradient</div>
+        <div class="tab" id="tab-image" onclick="setBgTab('image')">Image</div>
+      </div>
+
+      <!-- SOLID -->
+      <div id="bg-solid">
+        <div class="color-row">
+          <input type="color" id="bg-color" value="#1a1a2e" style="width:38px;height:38px;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;padding:2px" onchange="renderAll()"/>
+          <input type="text" id="bg-hex" value="#1a1a2e" style="flex:1" onchange="bgHexChange()"/>
+          <button onclick="randomColor()" style="padding:6px 10px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;cursor:pointer;font-size:12px">🔀</button>
+        </div>
+        <div class="sec-divider">Solid Palettes</div>
+        <div style="font-size:11px;font-weight:700;color:#ef4444;margin:6px 0 3px">⚡ Vivid</div>
+        <div class="palette-grid" id="pal-vivid"></div>
+        <div style="font-size:11px;font-weight:700;color:#374151;margin:6px 0 3px">🔥 Bold</div>
+        <div class="palette-grid" id="pal-bold"></div>
+        <div style="font-size:11px;font-weight:700;color:#9ca3af;margin:6px 0 3px">✨ Light</div>
+        <div class="palette-grid" id="pal-light"></div>
+        <button onclick="randomColor()" style="width:100%;padding:8px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;cursor:pointer;font-size:12px;margin-top:8px;font-family:'Poppins',sans-serif">🔀 Random Color</button>
+      </div>
+
+      <!-- GRADIENT -->
+      <div id="bg-gradient" style="display:none">
+        <div class="color-row">
+          <label style="font-size:12px;color:#6b7280;min-width:60px">Color 1</label>
+          <input type="color" id="grad-c1" value="#7c3aed" style="width:36px;height:36px;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;padding:2px" onchange="renderAll()"/>
+        </div>
+        <div class="color-row">
+          <label style="font-size:12px;color:#6b7280;min-width:60px">Color 2</label>
+          <input type="color" id="grad-c2" value="#1a1a2e" style="width:36px;height:36px;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;padding:2px" onchange="renderAll()"/>
+        </div>
+        <label class="field-label">Angle</label>
+        <div class="slider-row">
+          <span class="slider-label">Angle (<span id="grad-angle-val">135</span>°)</span>
+          <input type="range" min="0" max="360" value="135" id="grad-angle" oninput="syncSlider('grad-angle','grad-angle-val');renderAll()"/>
+          <input type="number" min="0" max="360" value="135" id="grad-angle-num" onchange="syncNum('grad-angle','grad-angle-val',this.value);renderAll()"/>
+        </div>
+      </div>
+
+      <!-- IMAGE -->
+      <div id="bg-image" style="display:none">
+        <label class="upload-btn" for="img-upload">⬆ Upload More Images</label>
+        <input type="file" id="img-upload" accept="image/*" multiple style="display:none" onchange="handleImageUpload(event)"/>
+        <div class="thumb-grid" id="thumb-grid"></div>
+        <div id="unsplash-section">
+          <div class="sec-divider">Auto-fetch from Unsplash</div>
+          <div class="unsplash-row">
+            <input type="text" id="unsplash-query" placeholder="e.g. jobs, europe, doctor..."/>
+            <button class="unsplash-fetch-btn" onclick="fetchUnsplash()">Fetch</button>
+          </div>
+          <small style="font-size:10px;color:#9ca3af">Fetches relevant free images</small>
+          <div class="thumb-grid" id="unsplash-thumbs"></div>
+        </div>
+        <button class="distribute-btn" onclick="distributeImages()">🔄 Distribute Sequence</button>
+        <div class="sec-divider" style="margin-top:10px">Image Settings</div>
+        <div style="display:flex;gap:6px;margin:6px 0">
+          <button class="align-btn active" id="fit-cover" onclick="setFit('cover')">Cover</button>
+          <button class="align-btn" id="fit-contain" onclick="setFit('contain')">Contain</button>
+        </div>
+        <div class="check-row">
+          <label>Color Overlay</label>
+          <input type="checkbox" id="overlay-chk" onchange="toggleOverlay()"/>
+        </div>
+        <div id="overlay-settings" style="display:none">
+          <div class="color-row">
+            <label style="font-size:12px;color:#6b7280;min-width:70px">Overlay Color</label>
+            <input type="color" id="overlay-color" value="#000000" style="width:36px;height:36px;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;padding:2px" onchange="renderAll()"/>
+          </div>
+          <label class="field-label">Opacity (<span id="overlay-op-val">50</span>%)</label>
+          <div class="slider-row">
+            <input type="range" min="0" max="100" value="50" id="overlay-op" oninput="syncSlider('overlay-op','overlay-op-val');renderAll()"/>
+            <input type="number" min="0" max="100" value="50" id="overlay-op-num" onchange="syncNum('overlay-op','overlay-op-val',this.value);renderAll()"/>
+          </div>
+        </div>
+        <div class="sec-divider">Position & Zoom</div>
+        <label class="field-label">Zoom (<span id="zoom-val">100</span>%)</label>
+        <div class="slider-row">
+          <input type="range" min="50" max="300" value="100" id="bg-zoom" oninput="syncSlider('bg-zoom','zoom-val');renderAll()"/>
+          <input type="number" min="50" max="300" value="100" id="bg-zoom-num" onchange="syncNum('bg-zoom','zoom-val',this.value);renderAll()"/>
+        </div>
+        <label class="field-label">Position X (<span id="pos-x-val">0</span>px)</label>
+        <div class="slider-row">
+          <input type="range" min="-500" max="500" value="0" id="pos-x" oninput="syncSlider('pos-x','pos-x-val');renderAll()"/>
+          <input type="number" min="-500" max="500" value="0" id="pos-x-num" onchange="syncNum('pos-x','pos-x-val',this.value);renderAll()"/>
+        </div>
+        <label class="field-label">Position Y (<span id="pos-y-val">0</span>px)</label>
+        <div class="slider-row">
+          <input type="range" min="-500" max="500" value="0" id="pos-y" oninput="syncSlider('pos-y','pos-y-val');renderAll()"/>
+          <input type="number" min="-500" max="500" value="0" id="pos-y-num" onchange="syncNum('pos-y','pos-y-val',this.value);renderAll()"/>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUB HEADLINE -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection('subhl')">
+      <svg class="section-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10"/></svg>
+      <span class="section-title">SUB HEADLINE</span>
+      <svg class="section-chevron" id="chev-subhl" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="section-body" id="body-subhl">
+      <div class="check-row">
+        <label>Enable Sub Headline</label>
+        <input type="checkbox" id="sub-enabled" onchange="renderAll()"/>
+      </div>
+      <input type="text" id="sub-text" value="Read more about" placeholder="Sub headline text..." onchange="renderAll()" oninput="renderAll()"/>
+      <label class="field-label">Font Size (<span id="sub-size-val">40</span>px)</label>
+      <div class="slider-row">
+        <input type="range" min="10" max="120" value="40" id="sub-size" oninput="syncSlider('sub-size','sub-size-val');renderAll()"/>
+        <input type="number" min="10" max="120" value="40" id="sub-size-num" onchange="syncNum('sub-size','sub-size-val',this.value);renderAll()"/>
+      </div>
+      <label class="field-label">Spacing (<span id="sub-spacing-val">20</span>px)</label>
+      <div class="slider-row">
+        <input type="range" min="0" max="100" value="20" id="sub-spacing" oninput="syncSlider('sub-spacing','sub-spacing-val');renderAll()"/>
+        <input type="number" min="0" max="100" value="20" id="sub-spacing-num" onchange="syncNum('sub-spacing','sub-spacing-val',this.value);renderAll()"/>
+      </div>
+      <div class="color-row" style="margin-top:8px">
+        <label style="font-size:12px;color:#6b7280;min-width:80px">Text Color</label>
+        <input type="color" id="sub-color" value="#ffffff" style="width:36px;height:36px;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;padding:2px" onchange="renderAll()"/>
+      </div>
+      <label class="field-label">Position</label>
+      <div style="display:flex;gap:6px">
+        <button class="align-btn active" id="subpos-above" onclick="setSubPos('above')">Above</button>
+        <button class="align-btn" id="subpos-below" onclick="setSubPos('below')">Below</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TYPOGRAPHY -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection('typo')">
+      <svg class="section-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
+      <span class="section-title">TYPOGRAPHY</span>
+      <svg class="section-chevron" id="chev-typo" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="section-body" id="body-typo">
+      <button class="vivid-btn" onclick="applyVivid()">⚡ VIVID AUTO-STYLE (INSTANT)</button>
+      <div class="vivid-hint">Click Vivid Auto-Style to instantly give each variation a unique, high-contrast, eye-catching color combination like yellow & black, red & white!</div>
+      <label class="field-label">Ad Copies (One per line)</label>
+      <textarea id="ad-copies" placeholder="School Counselor Jobs For Beginners&#10;Top Divorce Lawyers With Payment Plans&#10;Work From Home Call Centers&#10;..." oninput="renderAll()"></textarea>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+        <div>
+          <label class="field-label">Font Family</label>
+          <select id="font-family" onchange="renderAll()">
+            <option>Poppins</option>
+            <option>Gagalin</option>
+            <option>Montserrat</option>
+            <option>Roboto</option>
+            <option>Open Sans</option>
+            <option>Lato</option>
+            <option>Source Sans 3</option>
+            <option>League Spartan</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">Font Weight</label>
+          <select id="font-weight" onchange="renderAll()">
+            <option value="100">100 - Thin</option>
+            <option value="200">200 - ExtraLight</option>
+            <option value="300">300 - Light</option>
+            <option value="400">400 - Regular</option>
+            <option value="500">500 - Medium</option>
+            <option value="600">600 - SemiBold</option>
+            <option value="700" selected>700 - Bold</option>
+            <option value="800">800 - ExtraBold</option>
+            <option value="900">900 - Black</option>
+          </select>
+        </div>
+      </div>
+      <label class="field-label">Font Size (<span id="font-size-val">100</span>px)</label>
+      <div class="slider-row">
+        <input type="range" min="20" max="250" value="100" id="font-size" oninput="syncSlider('font-size','font-size-val');renderAll()"/>
+        <input type="number" min="20" max="250" value="100" id="font-size-num" onchange="syncNum('font-size','font-size-val',this.value);renderAll()"/>
+      </div>
+      <label class="field-label">Line Height (<span id="line-height-val">1.2</span>)</label>
+      <div class="slider-row">
+        <input type="range" min="0.8" max="3" step="0.1" value="1.2" id="line-height" oninput="syncSlider('line-height','line-height-val');renderAll()"/>
+        <input type="number" min="0.8" max="3" step="0.1" value="1.2" id="line-height-num" onchange="syncNum('line-height','line-height-val',this.value);renderAll()"/>
+      </div>
+      <div class="color-row" style="margin-top:8px">
+        <label style="font-size:12px;color:#6b7280;min-width:80px">Text Color</label>
+        <input type="color" id="text-color" value="#ffff00" style="width:36px;height:36px;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;padding:2px" onchange="renderAll()"/>
+      </div>
+      <div class="sec-divider">Highlight Settings</div>
+      <div style="font-size:11px;color:#9ca3af;margin-bottom:6px">For text in *asterisks*</div>
+      <div class="color-row">
+        <label style="font-size:12px;color:#6b7280;min-width:80px">Highlight</label>
+        <input type="color" id="highlight-color" value="#ffff00" style="width:36px;height:36px;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;padding:2px" onchange="renderAll()"/>
+      </div>
+      <label class="field-label">Highlight Style</label>
+      <div class="highlight-row">
+        <button class="hl-btn active" id="hl-text" onclick="setHighlight('text')">Text Color</button>
+        <button class="hl-btn" id="hl-box" onclick="setHighlight('box')">Box / Marker</button>
+      </div>
+      <div class="sec-divider" style="margin-top:10px">Alignment</div>
+      <div style="display:flex;gap:10px;margin-top:6px">
+        <div style="flex:1">
+          <div style="font-size:11px;color:#6b7280;margin-bottom:4px">Horizontal</div>
+          <div class="align-group">
+            <button class="align-btn" id="h-left" onclick="setHAlign('left')">≡</button>
+            <button class="align-btn active" id="h-center" onclick="setHAlign('center')">≡</button>
+            <button class="align-btn" id="h-right" onclick="setHAlign('right')">≡</button>
+          </div>
+        </div>
+        <div style="flex:1">
+          <div style="font-size:11px;color:#6b7280;margin-bottom:4px">Vertical</div>
+          <div class="align-group">
+            <button class="align-btn" id="v-top" onclick="setVAlign('top')">⊤</button>
+            <button class="align-btn active" id="v-mid" onclick="setVAlign('middle')">⊡</button>
+            <button class="align-btn" id="v-bot" onclick="setVAlign('bottom')">⊥</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHEETS & CSV -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection('sheets')">
+      <svg class="section-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+      <span class="section-title">SHEETS & CSV SYNC</span>
+      <svg class="section-chevron" id="chev-sheets" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="section-body" id="body-sheets">
+      <p style="font-size:12px;color:#6b7280;margin-bottom:10px;line-height:1.6">Import multiple rows of ad copy variations from a Google Sheet URL or a local CSV.</p>
+      <div class="sync-box">
+        <h4>SYNC WITH GOOGLE SHEETS</h4>
+        <p>1. Share your Google Sheet as <strong>"Anyone with the link can view"</strong>.<br/>2. Paste the spreadsheet's browser URL below:</p>
+        <input type="url" id="sheets-url" placeholder="https://docs.google.com/spreadsheets/d..." style="margin-bottom:8px"/>
+        <button class="sync-btn" onclick="syncSheets()">Sync</button>
+      </div>
+      <div class="csv-drop" id="csv-drop" onclick="document.getElementById('csv-input').click()" ondragover="event.preventDefault()" ondrop="handleCSVDrop(event)">
+        <p>Drop .csv file here or click to browse</p>
+        <small>Standard CSV files parsed instantly offline</small>
+      </div>
+      <input type="file" id="csv-input" accept=".csv" style="display:none" onchange="handleCSV(event)"/>
+    </div>
+  </div>
+
+  <!-- EFFECTS -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection('effects')">
+      <svg class="section-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+      <span class="section-title">EFFECTS</span>
+      <svg class="section-chevron" id="chev-effects" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="section-body" id="body-effects">
+      <div class="check-row">
+        <label style="font-weight:600">Text Outline</label>
+        <input type="checkbox" id="outline-chk" onchange="renderAll()"/>
+      </div>
+      <label class="field-label">Outline Width (<span id="outline-w-val">4</span>px)</label>
+      <div class="slider-row">
+        <input type="range" min="0" max="20" value="4" id="outline-w" oninput="syncSlider('outline-w','outline-w-val');renderAll()"/>
+        <input type="number" min="0" max="20" value="4" id="outline-w-num" onchange="syncNum('outline-w','outline-w-val',this.value);renderAll()"/>
+      </div>
+      <div class="color-row">
+        <label style="font-size:12px;color:#6b7280;min-width:80px">Outline Color</label>
+        <input type="color" id="outline-color" value="#000000" style="width:36px;height:36px;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;padding:2px" onchange="renderAll()"/>
+      </div>
+      <div style="height:12px"></div>
+      <div class="check-row">
+        <label style="font-weight:600">Text Shadow</label>
+        <input type="checkbox" id="shadow-chk" onchange="renderAll()"/>
+      </div>
+      <div class="color-row">
+        <label style="font-size:12px;color:#6b7280;min-width:80px">Shadow Color</label>
+        <input type="color" id="shadow-color" value="#000000" style="width:36px;height:36px;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;padding:2px" onchange="renderAll()"/>
+      </div>
+      <label class="field-label">Blur (<span id="shadow-blur-val">5</span>px)</label>
+      <div class="slider-row">
+        <input type="range" min="0" max="40" value="5" id="shadow-blur" oninput="syncSlider('shadow-blur','shadow-blur-val');renderAll()"/>
+        <input type="number" min="0" max="40" value="5" id="shadow-blur-num" onchange="syncNum('shadow-blur','shadow-blur-val',this.value);renderAll()"/>
+      </div>
+      <label class="field-label">Offset X (<span id="shadow-ox-val">3</span>px)</label>
+      <div class="slider-row">
+        <input type="range" min="-30" max="30" value="3" id="shadow-ox" oninput="syncSlider('shadow-ox','shadow-ox-val');renderAll()"/>
+        <input type="number" min="-30" max="30" value="3" id="shadow-ox-num" onchange="syncNum('shadow-ox','shadow-ox-val',this.value);renderAll()"/>
+      </div>
+      <label class="field-label">Offset Y (<span id="shadow-oy-val">3</span>px)</label>
+      <div class="slider-row">
+        <input type="range" min="-30" max="30" value="3" id="shadow-oy" oninput="syncSlider('shadow-oy','shadow-oy-val');renderAll()"/>
+        <input type="number" min="-30" max="30" value="3" id="shadow-oy-num" onchange="syncNum('shadow-oy','shadow-oy-val',this.value);renderAll()"/>
+      </div>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection('cta')">
+      <svg class="section-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      <span class="section-title">CALL-TO-ACTION BUTTON</span>
+      <svg class="section-chevron" id="chev-cta" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="section-body" id="body-cta">
+      <div class="check-row">
+        <label>Enable CTA</label>
+        <input type="checkbox" id="cta-enabled" checked onchange="renderAll()"/>
+      </div>
+      <input type="text" id="cta-text" value="Learn More" onchange="renderAll()" oninput="renderAll()"/>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+        <div>
+          <label class="field-label">Font Weight</label>
+          <select id="cta-weight" onchange="renderAll()">
+            <option value="300">300 - Light</option>
+            <option value="400" selected>400 - Regular</option>
+            <option value="600">600 - SemiBold</option>
+            <option value="700">700 - Bold</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">Corner Radius (<span id="cta-radius-val">30</span>px)</label>
+          <div class="slider-row" style="margin:4px 0">
+            <input type="range" min="0" max="60" value="30" id="cta-radius" oninput="syncSlider('cta-radius','cta-radius-val');renderAll()"/>
+            <input type="number" min="0" max="60" value="30" id="cta-radius-num" onchange="syncNum('cta-radius','cta-radius-val',this.value);renderAll()"/>
+          </div>
+        </div>
+      </div>
+      <label class="field-label">Horiz Padding (<span id="cta-px-val">70</span>px)</label>
+      <div class="slider-row">
+        <input type="range" min="10" max="200" value="70" id="cta-px" oninput="syncSlider('cta-px','cta-px-val');renderAll()"/>
+        <input type="number" min="10" max="200" value="70" id="cta-px-num" onchange="syncNum('cta-px','cta-px-val',this.value);renderAll()"/>
+      </div>
+      <label class="field-label">Vert Padding (<span id="cta-py-val">20</span>px)</label>
+      <div class="slider-row">
+        <input type="range" min="5" max="80" value="20" id="cta-py" oninput="syncSlider('cta-py','cta-py-val');renderAll()"/>
+        <input type="number" min="5" max="80" value="20" id="cta-py-num" onchange="syncNum('cta-py','cta-py-val',this.value);renderAll()"/>
+      </div>
+      <label class="field-label">Font Size (<span id="cta-size-val">40</span>px)</label>
+      <div class="slider-row">
+        <input type="range" min="12" max="120" value="40" id="cta-size" oninput="syncSlider('cta-size','cta-size-val');renderAll()"/>
+        <input type="number" min="12" max="120" value="40" id="cta-size-num" onchange="syncNum('cta-size','cta-size-val',this.value);renderAll()"/>
+      </div>
+      <div style="display:flex;gap:12px;margin-top:8px">
+        <div class="color-row" style="flex:1">
+          <label style="font-size:12px;color:#6b7280;min-width:70px">Text Color</label>
+          <input type="color" id="cta-text-color" value="#ffffff" style="width:36px;height:36px;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;padding:2px" onchange="renderAll()"/>
+        </div>
+        <div class="color-row" style="flex:1">
+          <label style="font-size:12px;color:#6b7280;min-width:60px">BG Color</label>
+          <input type="color" id="cta-bg-color" value="#ef4444" style="width:36px;height:36px;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;padding:2px" onchange="renderAll()"/>
+        </div>
+      </div>
+      <div class="check-row">
+        <label>Transparent Background</label>
+        <input type="checkbox" id="cta-transparent" onchange="renderAll()"/>
+      </div>
+      <div class="check-row">
+        <label>Underline Text</label>
+        <input type="checkbox" id="cta-underline" onchange="renderAll()"/>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="topbar">
+    <h2 id="variation-count">Ad Variations (0 selected)</h2>
+    <div class="topbar-right">
+      <button class="select-all-btn" onclick="selectAll()">⊙ Select All</button>
+      <button class="download-btn" id="dl-btn" disabled onclick="downloadSelected()">⬇ Download Selected</button>
+    </div>
+  </div>
+  <div id="canvas-grid">
+    <div class="empty-state">
+      <h3>No creatives yet</h3>
+      <p>Paste your ad headlines in the<br/><strong>Typography → Ad Copies</strong> box<br/>to generate bulk creatives instantly.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const UNSPLASH_KEY = 'SU08lZbPSoug61KeOcz2nOOW5Di_auXClQeNRDPyD8Y';
+
+// STATE
+let state = {
+  size: 'square',
+  bgTab: 'solid',
+  bgColor: '#1a1a2e',
+  gradC1: '#7c3aed', gradC2: '#1a1a2e', gradAngle: 135,
+  images: [],
+  distributedImages: {},
+  imgFit: 'cover',
+  overlay: false, overlayColor: '#000000', overlayOp: 50,
+  zoom: 100, posX: 0, posY: 0,
+  subEnabled: false, subText: 'Read more about', subSize: 40, subSpacing: 20, subColor: '#ffffff', subPos: 'above',
+  fontFamily: 'Poppins', fontWeight: '700', fontSize: 100, lineHeight: 1.2,
+  textColor: '#ffff00', highlightColor: '#ffff00', highlightStyle: 'text',
+  hAlign: 'center', vAlign: 'middle',
+  outlineEnabled: false, outlineWidth: 4, outlineColor: '#000000',
+  shadowEnabled: false, shadowColor: '#000000', shadowBlur: 5, shadowOx: 3, shadowOy: 3,
+  ctaEnabled: true, ctaText: 'Learn More', ctaWeight: '400', ctaRadius: 30,
+  ctaPx: 70, ctaPy: 20, ctaSize: 40, ctaTextColor: '#ffffff', ctaBgColor: '#ef4444', ctaTransparent: false, ctaUnderline: false,
+  selected: new Set(),
+  presets: [],
+  vividColors: [
+    {bg:'#000000',text:'#ffff00'},{bg:'#1a1a1a',text:'#ff0000'},
+    {bg:'#0a0a2a',text:'#00ffff'},{bg:'#1a0000',text:'#ff6600'},
+    {bg:'#000a00',text:'#00ff44'},{bg:'#2a0033',text:'#ff00ff'}
+  ]
+};
+
+// PALETTES
+const VIVID_COLORS = ['#ff0055','#ff6600','#ffcc00','#00ff88','#00ccff','#cc00ff','#ff3300','#00ffcc','#ff0099','#33ff00'];
+const BOLD_COLORS = ['#dc2626','#1e3a8a','#065f46','#581c87','#7c2d12','#0c1445','#1a1a1a','#0f4c5c','#3b1f0a','#1c2756'];
+const LIGHT_COLORS = ['#fef2f2','#eff6ff','#f0fdf4','#faf5ff','#fff7ed','#f0f9ff','#fefce8','#fdf4ff','#f0fdfa','#fff1f2'];
+
+function initPalettes(){
+  ['pal-vivid','pal-bold','pal-light'].forEach((id,i)=>{
+    const colors = [VIVID_COLORS,BOLD_COLORS,LIGHT_COLORS][i];
+    const el = document.getElementById(id);
+    el.innerHTML = colors.map(c=>`<div class="palette-swatch" style="background:${c}" onclick="setBgColor('${c}')"></div>`).join('');
+  });
+}
+
+function setBgColor(c){
+  state.bgColor = c;
+  document.getElementById('bg-color').value = c;
+  document.getElementById('bg-hex').value = c;
+  renderAll();
+}
+
+// HELPERS
+function v(id){return document.getElementById(id).value}
+function chk(id){return document.getElementById(id).checked}
+function syncSlider(sliderId, labelId){
+  const val = document.getElementById(sliderId).value;
+  document.getElementById(labelId).textContent = val;
+  document.getElementById(sliderId+'-num').value = val;
+}
+function syncNum(sliderId, labelId, val){
+  document.getElementById(sliderId).value = val;
+  document.getElementById(labelId).textContent = val;
+}
+
+function toggleSection(id){
+  const body = document.getElementById('body-'+id);
+  const chev = document.getElementById('chev-'+id);
+  body.classList.toggle('open');
+  chev.classList.toggle('open');
+}
+
+// BG TAB
+function setBgTab(tab){
+  state.bgTab = tab;
+  ['solid','gradient','image'].forEach(t=>{
+    document.getElementById('tab-'+t).classList.toggle('active', t===tab);
+    document.getElementById('bg-'+t).style.display = t===tab?'block':'none';
+  });
+  renderAll();
+}
+
+// SIZE
+function setSize(s){
+  state.size = s;
+  ['square','vertical','custom'].forEach(sz=>{
+    document.getElementById('sz-'+sz).classList.toggle('active', sz===s);
+    document.getElementById('chk-'+sz).checked = sz===s;
+  });
+  document.getElementById('custom-size-row').style.display = s==='custom'?'flex':'none';
+  renderAll();
+}
+
+function getCanvasSize(){
+  if(state.size==='square') return {w:1080,h:1080};
+  if(state.size==='vertical') return {w:1080,h:1350};
+  return {w:parseInt(v('custom-w'))||1080, h:parseInt(v('custom-h'))||1080};
+}
+
+// FIT
+function setFit(f){
+  state.imgFit = f;
+  document.getElementById('fit-cover').classList.toggle('active', f==='cover');
+  document.getElementById('fit-contain').classList.toggle('active', f==='contain');
+  renderAll();
+}
+
+// OVERLAY
+function toggleOverlay(){
+  state.overlay = chk('overlay-chk');
+  document.getElementById('overlay-settings').style.display = state.overlay?'block':'none';
+  renderAll();
+}
+
+// SUB POSITION
+function setSubPos(p){
+  state.subPos = p;
+  document.getElementById('subpos-above').classList.toggle('active', p==='above');
+  document.getElementById('subpos-below').classList.toggle('active', p==='below');
+  renderAll();
+}
+
+// ALIGN
+function setHAlign(a){
+  ['left','center','right'].forEach(x=>document.getElementById('h-'+x).classList.toggle('active', x===a));
+  state.hAlign = a;
+  renderAll();
+}
+function setVAlign(a){
+  const ids = {top:'v-top',middle:'v-mid',bottom:'v-bot'};
+  Object.keys(ids).forEach(k=>document.getElementById(ids[k]).classList.toggle('active', k===a));
+  state.vAlign = a;
+  renderAll();
+}
+
+// HIGHLIGHT
+function setHighlight(s){
+  state.highlightStyle = s;
+  document.getElementById('hl-text').classList.toggle('active', s==='text');
+  document.getElementById('hl-box').classList.toggle('active', s==='box');
+  renderAll();
+}
+
+// BG HEX
+function bgHexChange(){
+  const val = document.getElementById('bg-hex').value;
+  if(/^#[0-9a-fA-F]{6}$/.test(val)){
+    document.getElementById('bg-color').value = val;
+    renderAll();
+  }
+}
+
+// RANDOM COLOR
+function randomColor(){
+  const colors = [...VIVID_COLORS,...BOLD_COLORS];
+  const c = colors[Math.floor(Math.random()*colors.length)];
+  setBgColor(c);
+}
+
+// VIVID AUTO STYLE
+const VIVID_COMBOS = [
+  {bg:'#000000',text:'#ffff00',cta:'#ff3300'},
+  {bg:'#1a1a1a',text:'#ff0000',cta:'#ffffff'},
+  {bg:'#0a0a2a',text:'#ffffff',cta:'#00ccff'},
+  {bg:'#1a0000',text:'#ff6600',cta:'#ffffff'},
+  {bg:'#0d1b2a',text:'#00ff88',cta:'#ff3300'},
+  {bg:'#2a0033',text:'#ff00ff',cta:'#ffff00'},
+];
+function applyVivid(){
+  const copies = v('ad-copies').trim().split('\n').filter(l=>l.trim());
+  copies.forEach((_,i)=>{
+    const combo = VIVID_COMBOS[i % VIVID_COMBOS.length];
+    state.vividPerLine = state.vividPerLine || {};
+    state.vividPerLine[i] = combo;
+  });
+  document.getElementById('text-color').value = '#ffff00';
+  renderAll();
+}
+
+// IMAGE UPLOAD
+function handleImageUpload(e){
+  const files = Array.from(e.target.files);
+  files.forEach(f=>{
+    const url = URL.createObjectURL(f);
+    state.images.push({url, name:f.name});
+  });
+  renderThumbs();
+  renderAll();
+}
+
+function renderThumbs(){
+  const grid = document.getElementById('thumb-grid');
+  grid.innerHTML = state.images.map((img,i)=>
+    `<img class="thumb ${state.selectedImage===i?'selected':''}" src="${img.url}" onclick="selectImage(${i})" title="${img.name}"/>`
+  ).join('');
+}
+
+function selectImage(i){
+  state.selectedImage = i;
+  renderThumbs();
+  renderAll();
+}
+
+function distributeImages(){
+  const copies = v('ad-copies').trim().split('\n').filter(l=>l.trim());
+  state.distributedImages = {};
+  copies.forEach((_, i)=>{
+    if(state.images.length > 0){
+      state.distributedImages[i] = state.images[i % state.images.length];
+    }
+  });
+  renderAll();
+}
+
+// UNSPLASH
+async function fetchUnsplash(){
+  const q = v('unsplash-query').trim();
+  if(!q) return alert('Enter a search term first');
+  try{
+    const r = await fetch(`https://api.unsplash.com/search/photos?query=${encodeURIComponent(q)}&per_page=8&orientation=squarish`,{
+      headers:{Authorization:`Client-ID ${UNSPLASH_KEY}`}
+    });
+    const data = await r.json();
+    const thumbs = document.getElementById('unsplash-thumbs');
+    thumbs.innerHTML = data.results.map((p,i)=>
+      `<img class="thumb" src="${p.urls.small}" data-full="${p.urls.regular}" onclick="addUnsplashImage('${p.urls.regular}','${p.urls.small}',this)" title="${p.alt_description||'photo'}"/>`
+    ).join('');
+  }catch(err){
+    alert('Unsplash fetch failed. Check your API key.');
+  }
+}
+
+function addUnsplashImage(full, small, el){
+  state.images.push({url:full, name:'unsplash'});
+  renderThumbs();
+  el.style.border = '2px solid #7c3aed';
+  renderAll();
+}
+
+// SHEETS SYNC
+async function syncSheets(){
+  const url = v('sheets-url').trim();
+  if(!url) return;
+  const match = url.match(/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  if(!match) return alert('Invalid Google Sheets URL');
+  const id = match[1];
+  const csvUrl = `https://docs.google.com/spreadsheets/d/${id}/export?format=csv`;
+  try{
+    const r = await fetch(csvUrl);
+    const text = await r.text();
+    parseCSVText(text);
+  }catch(e){
+    alert('Could not fetch sheet. Make sure it is shared as "Anyone with link can view".');
+  }
+}
+
+function handleCSV(e){
+  const f = e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ev => parseCSVText(ev.target.result);
+  reader.readAsText(f);
+}
+
+function handleCSVDrop(e){
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ev => parseCSVText(ev.target.result);
+  reader.readAsText(f);
+}
+
+function parseCSVText(text){
+  const lines = text.split('\n').map(l=>l.replace(/"/g,'').trim()).filter(l=>l);
+  const col0 = lines.map(l=>l.split(',')[0]).filter(l=>l);
+  document.getElementById('ad-copies').value = col0.join('\n');
+  renderAll();
+}
+
+// TEMPLATES
+function applyTemplate(t){
+  const templates = {
+    bold:{fontFamily:'League Spartan',fontWeight:'900',fontSize:110,textColor:'#ffff00',bgColor:'#000000',ctaBgColor:'#ff3300',ctaTextColor:'#ffffff'},
+    minimal:{fontFamily:'Poppins',fontWeight:'300',fontSize:70,textColor:'#ffffff',bgColor:'#1a1a2e',ctaBgColor:'#ffffff',ctaTextColor:'#000000'},
+    sale:{fontFamily:'Montserrat',fontWeight:'800',fontSize:100,textColor:'#ffffff',bgColor:'#dc2626',ctaBgColor:'#ffff00',ctaTextColor:'#000000'},
+    redyellow:{fontFamily:'Roboto',fontWeight:'700',fontSize:100,textColor:'#ff0000',bgColor:'#ffff00',ctaBgColor:'#ff0000',ctaTextColor:'#ffffff'},
+  };
+  const t2 = templates[t];
+  document.getElementById('font-family').value = t2.fontFamily;
+  document.getElementById('font-weight').value = t2.fontWeight;
+  document.getElementById('font-size').value = t2.fontSize;
+  document.getElementById('font-size-val').textContent = t2.fontSize;
+  document.getElementById('font-size-num').value = t2.fontSize;
+  document.getElementById('text-color').value = t2.textColor;
+  document.getElementById('bg-color').value = t2.bgColor;
+  document.getElementById('bg-hex').value = t2.bgColor;
+  document.getElementById('cta-bg-color').value = t2.ctaBgColor;
+  document.getElementById('cta-text-color').value = t2.ctaTextColor;
+  renderAll();
+}
+
+// PRESETS
+function savePreset(){
+  const name = v('preset-name').trim();
+  if(!name) return;
+  const preset = {name, settings: getCurrentSettings()};
+  state.presets.push(preset);
+  document.getElementById('preset-name').value = '';
+  renderPresetList();
+}
+
+function getCurrentSettings(){
+  return {
+    fontFamily: v('font-family'), fontWeight: v('font-weight'),
+    fontSize: v('font-size'), textColor: v('text-color'),
+    bgColor: v('bg-color'), ctaText: v('cta-text'),
+    ctaBgColor: v('cta-bg-color'), ctaTextColor: v('cta-text-color'),
+  };
+}
+
+function renderPresetList(){
+  const el = document.getElementById('preset-list');
+  el.innerHTML = state.presets.map((p,i)=>
+    `<button onclick="applyPreset(${i})" style="padding:4px 10px;border:1px solid #e5e7eb;border-radius:20px;background:#fff;font-size:11px;cursor:pointer;font-family:'Poppins',sans-serif;color:#374151">${p.name}</button>`
+  ).join('');
+}
+
+function applyPreset(i){
+  const s = state.presets[i].settings;
+  Object.keys(s).forEach(k=>{
+    const el = document.getElementById(k.replace(/([A-Z])/g,'-$1').toLowerCase());
+    if(el) el.value = s[k];
+  });
+  renderAll();
+}
+
+// SELECT
+function selectAll(){
+  const copies = v('ad-copies').trim().split('\n').filter(l=>l.trim());
+  if(state.selected.size === copies.length){
+    state.selected.clear();
+  } else {
+    copies.forEach((_,i)=>state.selected.add(i));
+  }
+  updateSelectionUI();
+}
+
+function toggleSelect(i){
+  if(state.selected.has(i)) state.selected.delete(i);
+  else state.selected.add(i);
+  updateSelectionUI();
+}
+
+function updateSelectionUI(){
+  const copies = v('ad-copies').trim().split('\n').filter(l=>l.trim());
+  document.getElementById('variation-count').textContent = `Ad Variations (${state.selected.size}/${copies.length} selected)`;
+  document.getElementById('dl-btn').disabled = state.selected.size === 0;
+  document.querySelectorAll('.canvas-wrap').forEach((w,i)=>{
+    w.classList.toggle('selected', state.selected.has(i));
+  });
+}
+
+// CANVAS RENDER
+function getImageForIndex(i){
+  if(Object.keys(state.distributedImages).length > 0 && state.distributedImages[i]){
+    return state.distributedImages[i].url;
+  }
+  if(state.images.length > 0){
+    return state.images[state.selectedImage !== undefined ? state.selectedImage : 0]?.url;
+  }
+  return null;
+}
+
+function wrapText(ctx, text, x, maxWidth){
+  const words = text.split(' ');
+  const lines = [];
+  let line = '';
+  for(let w of words){
+    const test = line ? line+' '+w : w;
+    if(ctx.measureText(test).width > maxWidth && line){
+      lines.push(line);
+      line = w;
+    } else {
+      line = test;
+    }
+  }
+  if(line) lines.push(line);
+  return lines;
+}
+
+async function drawCanvas(canvas, text, idx){
+  const {w,h} = getCanvasSize();
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+
+  const fontFamily = v('font-family');
+  const fontWeight = v('font-weight');
+  const fontSize = parseInt(v('font-size'));
+  const lineHeight = parseFloat(v('line-height'));
+  const textColor = v('text-color');
+  const hAlign = state.hAlign;
+  const vAlign = state.vAlign;
+
+  // Vivid per-line override
+  let vividCombo = null;
+  if(state.vividPerLine && state.vividPerLine[idx]){
+    vividCombo = state.vividPerLine[idx];
+  }
+
+  // BG
+  if(state.bgTab === 'image'){
+    const imgUrl = getImageForIndex(idx);
+    if(imgUrl){
+      await new Promise(resolve=>{
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = ()=>{
+          const zoom = parseInt(v('bg-zoom'))/100;
+          const px = parseInt(v('pos-x'));
+          const py = parseInt(v('pos-y'));
+          ctx.save();
+          if(state.imgFit === 'cover'){
+            const scale = Math.max(w/img.width, h/img.height) * zoom;
+            const sw = img.width*scale, sh = img.height*scale;
+            ctx.drawImage(img, (w-sw)/2+px, (h-sh)/2+py, sw, sh);
+          } else {
+            const scale = Math.min(w/img.width, h/img.height) * zoom;
+            const sw = img.width*scale, sh = img.height*scale;
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0,0,w,h);
+            ctx.drawImage(img, (w-sw)/2+px, (h-sh)/2+py, sw, sh);
+          }
+          ctx.restore();
+          resolve();
+        };
+        img.onerror = resolve;
+        img.src = imgUrl;
+      });
+    } else {
+      ctx.fillStyle = '#333';
+      ctx.fillRect(0,0,w,h);
+    }
+    if(chk('overlay-chk')){
+      const op = parseInt(v('overlay-op'))/100;
+      ctx.fillStyle = hexToRgba(v('overlay-color'), op);
+      ctx.fillRect(0,0,w,h);
+    }
+  } else if(state.bgTab === 'gradient'){
+    const angle = parseInt(v('grad-angle'));
+    const rad = angle * Math.PI / 180;
+    const grd = ctx.createLinearGradient(
+      w/2 - Math.cos(rad)*w/2, h/2 - Math.sin(rad)*h/2,
+      w/2 + Math.cos(rad)*w/2, h/2 + Math.sin(rad)*h/2
+    );
+    grd.addColorStop(0, v('grad-c1'));
+    grd.addColorStop(1, v('grad-c2'));
+    ctx.fillStyle = grd;
+    ctx.fillRect(0,0,w,h);
+  } else {
+    ctx.fillStyle = vividCombo ? vividCombo.bg : v('bg-color');
+    ctx.fillRect(0,0,w,h);
+  }
+
+  // Padding
+  const pad = w * 0.08;
+  const maxW = w - pad*2;
+
+  // Setup font
+  ctx.textAlign = hAlign === 'left' ? 'left' : hAlign === 'right' ? 'right' : 'center';
+  const txX = hAlign === 'left' ? pad : hAlign === 'right' ? w-pad : w/2;
+
+  // Parse highlight parts
+  function parseText(raw){
+    const parts = [];
+    const re = /\*([^*]+)\*/g;
+    let last = 0, m;
+    while((m=re.exec(raw))!==null){
+      if(m.index>last) parts.push({text:raw.slice(last,m.index),highlight:false});
+      parts.push({text:m[1],highlight:true});
+      last = m.index+m[0].length;
+    }
+    if(last<raw.length) parts.push({text:raw.slice(last),highlight:false});
+    return parts;
+  }
+
+  // Draw text lines
+  function drawTextWithEffects(ctx, line, x, y, fontSize, fontFamily, fontWeight, textColor, vividCombo){
+    const parts = parseText(line);
+    const font = `${fontWeight} ${fontSize}px '${fontFamily}', sans-serif`;
+    ctx.font = font;
+
+    if(ctx.textAlign === 'center'){
+      const totalW = parts.reduce((s,p)=>{
+        ctx.font = font;
+        return s + ctx.measureText(p.text).width;
+      },0);
+      let curX = x - totalW/2;
+      for(const part of parts){
+        ctx.font = font;
+        const pw = ctx.measureText(part.text).width;
+        if(part.highlight && v('highlight-color')){
+          if(state.highlightStyle === 'box'){
+            ctx.fillStyle = v('highlight-color');
+            ctx.fillRect(curX-4, y-fontSize*0.85, pw+8, fontSize*1.1);
+            ctx.fillStyle = vividCombo ? vividCombo.text : textColor;
+          } else {
+            ctx.fillStyle = v('highlight-color');
+          }
+        } else {
+          ctx.fillStyle = vividCombo ? vividCombo.text : textColor;
+        }
+        // Shadow
+        if(chk('shadow-chk')){
+          ctx.shadowColor = v('shadow-color');
+          ctx.shadowBlur = parseInt(v('shadow-blur'));
+          ctx.shadowOffsetX = parseInt(v('shadow-ox'));
+          ctx.shadowOffsetY = parseInt(v('shadow-oy'));
+        }
+        // Outline
+        if(chk('outline-chk')){
+          ctx.strokeStyle = v('outline-color');
+          ctx.lineWidth = parseInt(v('outline-w'))*2;
+          ctx.lineJoin = 'round';
+          ctx.strokeText(part.text, curX, y);
+        }
+        ctx.fillText(part.text, curX, y);
+        ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX=0; ctx.shadowOffsetY=0;
+        curX += pw;
+      }
+    } else {
+      for(const part of parts){
+        ctx.font = font;
+        if(part.highlight){
+          if(state.highlightStyle === 'box'){
+            const pw = ctx.measureText(part.text).width;
+            ctx.fillStyle = v('highlight-color');
+            ctx.fillRect(x-4, y-fontSize*0.85, pw+8, fontSize*1.1);
+            ctx.fillStyle = vividCombo ? vividCombo.text : textColor;
+          } else {
+            ctx.fillStyle = v('highlight-color');
+          }
+        } else {
+          ctx.fillStyle = vividCombo ? vividCombo.text : textColor;
+        }
+        if(chk('shadow-chk')){
+          ctx.shadowColor = v('shadow-color');
+          ctx.shadowBlur = parseInt(v('shadow-blur'));
+          ctx.shadowOffsetX = parseInt(v('shadow-ox'));
+          ctx.shadowOffsetY = parseInt(v('shadow-oy'));
+        }
+        if(chk('outline-chk')){
+          ctx.strokeStyle = v('outline-color');
+          ctx.lineWidth = parseInt(v('outline-w'))*2;
+          ctx.strokeText(part.text, x, y);
+        }
+        ctx.fillText(part.text, x, y);
+        ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetX=0;ctx.shadowOffsetY=0;
+      }
+    }
+  }
+
+  const fs = parseInt(v('font-size'));
+  ctx.font = `${fontWeight} ${fs}px '${fontFamily}', sans-serif`;
+  const lines = wrapText(ctx, text, txX, maxW);
+  const lh = fs * parseFloat(v('line-height'));
+  const totalH = lines.length * lh;
+
+  let baseY = 0;
+  if(vAlign === 'top') baseY = pad + fs;
+  else if(vAlign === 'bottom') baseY = h - pad - totalH + fs;
+  else baseY = h/2 - totalH/2 + fs;
+
+  // Sub headline
+  const subEnabled = chk('sub-enabled');
+  const subText = v('sub-text');
+  const subSize = parseInt(v('sub-size'));
+  const subSpacing = parseInt(v('sub-spacing'));
+  const subColor = v('sub-color');
+
+  if(subEnabled && subText){
+    ctx.font = `400 ${subSize}px '${fontFamily}', sans-serif`;
+    ctx.fillStyle = subColor;
+    ctx.textAlign = hAlign === 'left' ? 'left' : hAlign === 'right' ? 'right' : 'center';
+    if(state.subPos === 'above'){
+      ctx.fillText(subText, txX, baseY - totalH/2 - subSpacing - subSize*0.3);
+    } else {
+      ctx.fillText(subText, txX, baseY + totalH/2 + subSpacing + subSize);
+    }
+  }
+
+  // Main text
+  lines.forEach((line,i)=>{
+    drawTextWithEffects(ctx, line, txX, baseY + i*lh, fs, fontFamily, fontWeight, textColor, vividCombo);
+  });
+
+  // CTA
+  if(chk('cta-enabled')){
+    const ctaText = v('cta-text');
+    const ctaSize = parseInt(v('cta-size'));
+    const ctaWeight = v('cta-weight');
+    const ctaPx = parseInt(v('cta-px'));
+    const ctaPy = parseInt(v('cta-py'));
+    const ctaRadius = parseInt(v('cta-radius'));
+    const ctaBg = vividCombo ? vividCombo.cta : v('cta-bg-color');
+    const ctaFg = v('cta-text-color');
+
+    ctx.font = `${ctaWeight} ${ctaSize}px '${fontFamily}', sans-serif`;
+    const tw = ctx.measureText(ctaText).width;
+    const bw = tw + ctaPx*2;
+    const bh = ctaSize + ctaPy*2;
+    const bx = w/2 - bw/2;
+    const by = h - pad - bh - 20;
+
+    if(!chk('cta-transparent')){
+      ctx.fillStyle = ctaBg;
+      roundRect(ctx, bx, by, bw, bh, ctaRadius);
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = ctaFg;
+      ctx.lineWidth = 2;
+      roundRect(ctx, bx, by, bw, bh, ctaRadius);
+      ctx.stroke();
+    }
+    ctx.fillStyle = ctaFg;
+    ctx.textAlign = 'center';
+    if(chk('cta-underline')){
+      ctx.save();
+      ctx.fillText(ctaText, w/2, by + ctaPy + ctaSize*0.75);
+      const tw2 = ctx.measureText(ctaText).width;
+      ctx.fillRect(w/2-tw2/2, by+ctaPy+ctaSize*0.85, tw2, 2);
+      ctx.restore();
+    } else {
+      ctx.fillText(ctaText, w/2, by + ctaPy + ctaSize*0.75);
+    }
+  }
+}
+
+function roundRect(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y);
+  ctx.arcTo(x+w, y, x+w, y+r, r);
+  ctx.lineTo(x+w, y+h-r);
+  ctx.arcTo(x+w, y+h, x+w-r, y+h, r);
+  ctx.lineTo(x+r, y+h);
+  ctx.arcTo(x, y+h, x, y+h-r, r);
+  ctx.lineTo(x, y+r);
+  ctx.arcTo(x, y, x+r, y, r);
+  ctx.closePath();
+}
+
+function hexToRgba(hex, alpha){
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+// RENDER ALL
+let renderTimeout;
+function renderAll(){
+  clearTimeout(renderTimeout);
+  renderTimeout = setTimeout(doRenderAll, 50);
+}
+
+async function doRenderAll(){
+  const lines = v('ad-copies').trim().split('\n').filter(l=>l.trim());
+  const grid = document.getElementById('canvas-grid');
+
+  if(lines.length === 0){
+    grid.innerHTML = `<div class="empty-state"><h3>No creatives yet</h3><p>Paste your ad headlines in the<br/><strong>Typography → Ad Copies</strong> box<br/>to generate bulk creatives instantly.</p></div>`;
+    updateSelectionUI();
+    return;
+  }
+
+  // Sync existing canvases or create new
+  const existing = grid.querySelectorAll('.canvas-wrap');
+  if(existing.length !== lines.length){
+    grid.innerHTML = lines.map((_,i)=>`
+      <div class="canvas-wrap ${state.selected.has(i)?'selected':''}" id="wrap-${i}" onclick="toggleSelect(${i})">
+        <div class="sel-circle"></div>
+        <canvas id="cv-${i}"></canvas>
+      </div>
+    `).join('');
+  }
+
+  for(let i=0;i<lines.length;i++){
+    const canvas = document.getElementById('cv-'+i);
+    if(canvas) await drawCanvas(canvas, lines[i], i);
+  }
+
+  updateSelectionUI();
+}
+
+// DOWNLOAD
+async function downloadSelected(){
+  const lines = v('ad-copies').trim().split('\n').filter(l=>l.trim());
+  const btn = document.getElementById('dl-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Generating...';
+
+  if(state.selected.size === 1){
+    const i = [...state.selected][0];
+    const canvas = document.getElementById('cv-'+i);
+    const link = document.createElement('a');
+    link.download = `ad-creative-${i+1}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  } else {
+    const zip = new JSZip();
+    for(const i of state.selected){
+      const canvas = document.getElementById('cv-'+i);
+      const data = canvas.toDataURL('image/png').split(',')[1];
+      const name = lines[i].replace(/[^a-z0-9]/gi,'_').slice(0,40);
+      zip.file(`${i+1}_${name}.png`, data, {base64:true});
+    }
+    const blob = await zip.generateAsync({type:'blob'});
+    const link = document.createElement('a');
+    link.download = 'ad-creatives.zip';
+    link.href = URL.createObjectURL(blob);
+    link.click();
+  }
+
+  btn.disabled = false;
+  btn.textContent = '⬇ Download Selected';
+}
+
+// INIT
+initPalettes();
+renderAll();
+</script>
+</body>
+</html>
